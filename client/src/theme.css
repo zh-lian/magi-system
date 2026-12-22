@@ -287,10 +287,52 @@ body {
   );
 }
 
+/* MAGI composition diagram: rotating HUD rings, data-flow spokes,
+   thinking pulse, vote pop-in. transform-box keeps SVG rotation
+   centered on each element's own bounding box. */
+@keyframes magi-ring-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.magi-ring-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: magi-ring-spin 36s linear infinite;
+}
+.magi-ring-spin-rev {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: magi-ring-spin 55s linear infinite reverse;
+}
+@keyframes magi-flow {
+  to { stroke-dashoffset: -16; }
+}
+.magi-flow {
+  animation: magi-flow 1.1s linear infinite;
+}
+@keyframes magi-core-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.magi-core-pulse {
+  animation: magi-core-pulse 1.6s ease-in-out infinite;
+}
+@keyframes magi-vote-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+.magi-vote-in {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: magi-vote-in 0.45s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .blink, .scan-bar, .pulse-dot, .at-spin, .at-spin-rev, .at-breathe,
   .eva-flicker, .modal-in, .backdrop-in, .log-in,
-  .page-in-right, .page-in-left {
+  .page-in-right, .page-in-left,
+  .magi-ring-spin, .magi-ring-spin-rev, .magi-flow,
+  .magi-core-pulse, .magi-vote-in {
     animation: none;
   }
   .boot-line {

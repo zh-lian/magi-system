@@ -248,13 +248,49 @@ function AtField({ className }: { className?: string }) {
   );
 }
 
-/* ── MAGI three-brain structure diagram ── */
-function hexPoints(cx: number, cy: number, r: number): string {
-  return Array.from({ length: 6 }, (_, i) => {
-    const a = ((i * 60 - 90) * Math.PI) / 180;
-    return `${cx + r * Math.cos(a)},${cy + r * Math.sin(a) * 0.82}`;
-  }).join(" ");
+/* ── MAGI composition diagram ──
+   Redrawn toward the original MAGI voting screen as a HUD component:
+   three chamfered persona panels in a triangle around the 提訴 core,
+   concentric rings with a tick dial, CODE:378, and live node states
+   (standby / thinking / voted — approve green, conditional orange,
+   reject red). Persona color marks identity (code label, inner frame);
+   the outer frame, spoke and status pill switch to the stance color
+   once a persona has voted. */
+function chamferPoints(
+  cx: number,
+  cy: number,
+  hw: number,
+  hh: number,
+  cut: number,
+): string {
+  const pts: [number, number][] = [
+    [cx - hw + cut, cy - hh],
+    [cx + hw - cut, cy - hh],
+    [cx + hw, cy - hh + cut],
+    [cx + hw, cy + hh - cut],
+    [cx + hw - cut, cy + hh],
+    [cx - hw + cut, cy + hh],
+    [cx - hw, cy + hh - cut],
+    [cx - hw, cy - hh + cut],
+  ];
+  return pts.map(([x, y]) => `${x},${y}`).join(" ");
 }
+
+/* Diagram stance colors: approve green / conditional orange / reject red. */
+function diagramStanceColor(stance: string): string {
+  if (stance === "贊成") return "var(--accent)";
+  if (stance.startsWith("附條件")) return "var(--warn)";
+  return "var(--alert)";
+}
+
+const PHASE_LABEL: Record<
+  Exclude<Phase, "idle">,
+  { pill: string; core: string }
+> = {
+  round1: { pill: "分析中", core: "隔離分析" },
+  round2: { pill: "辯論中", core: "辯論交鋒" },
+  verdict: { pill: "投票中", core: "投票裁決" },
+};
 
 function MagiDiagram({
   current,
@@ -263,130 +299,377 @@ function MagiDiagram({
   current: Deliberation | null;
   phase: Phase;
 }) {
+  const C = { x: 180, y: 178 };
   const pos: Record<PersonaId, { x: number; y: number }> = {
-    melchior: { x: 170, y: 64 },
-    balthasar: { x: 66, y: 216 },
-    casper: { x: 274, y: 216 },
+    melchior: { x: 180, y: 68 },
+    balthasar: { x: 84, y: 274 },
+    casper: { x: 276, y: 274 },
   };
-  const nodeStatus = (id: PersonaId): string => {
+  const running = phase !== "idle";
+
+  const nodes = PERSONA_ORDER.map((id, i) => {
     const result = current?.personas.find((p) => p.persona === id);
     const stance = result?.debate?.revisedStance ?? result?.analysis?.stance;
     const conf =
       result?.debate?.revisedConfidence ?? result?.analysis?.confidence;
-    if (stance && conf != null) return `${stance} ${conf}%`;
-    if (phase === "round1") return "分析中";
-    if (phase === "round2") return "辯論中";
-    if (phase === "verdict") return "投票中";
-    return "待機中";
-  };
-  const active = phase !== "idle";
+    const voted = Boolean(stance && conf != null);
+    const label = voted
+      ? `${stance} ${conf}%`
+      : running
+        ? PHASE_LABEL[phase].pill
+        : "待機中";
+    return {
+      id,
+      unit: `UNIT-${pad(i + 1)}`,
+      meta: PERSONA_META[id],
+      ...pos[id],
+      stance,
+      voted,
+      thinking: running && !voted,
+      rethinking: running && voted,
+      label,
+      stanceColor: stance ? diagramStanceColor(stance) : "var(--dim)",
+    };
+  });
+
+  const tally = current?.tally ?? null;
+  const failed = current?.status === "failed";
+  const core = tally
+    ? {
+        big: tally.approve > tally.reject ? "決議" : "否決",
+        sub: `${tally.approve}:${tally.reject} ${tally.outcome}`,
+        color:
+          tally.approve > tally.reject ? "var(--accent)" : "var(--alert)",
+        glow: tally.approve > tally.reject ? "#3dff73" : "#ff3b1f",
+      }
+    : failed
+      ? { big: "中斷", sub: "審議失敗", color: "var(--alert)", glow: "#ff3b1f" }
+      : running
+        ? {
+            big: "審議中",
+            sub: PHASE_LABEL[phase].core,
+            color: "var(--warn)",
+            glow: "#ff6a00",
+          }
+        : current
+          ? { big: "合議", sub: "合議未完成", color: "var(--warn)", glow: "" }
+          : { big: "待機", sub: "多數決 MAJORITY", color: "var(--dim)", glow: "" };
+  const coreFrame = tally || failed || running ? core.color : "var(--warn)";
+
+  /* Tick dial on the r=132 ring: minor every 10°, major every 90°. */
+  const ticks = Array.from({ length: 36 }, (_, i) => {
+    const a = (i * 10 * Math.PI) / 180;
+    const major = i % 9 === 0;
+    const r1 = 132 - (major ? 9 : 5);
+    return {
+      key: i,
+      major,
+      x1: C.x + r1 * Math.cos(a),
+      y1: C.y + r1 * Math.sin(a),
+      x2: C.x + 132 * Math.cos(a),
+      y2: C.y + 132 * Math.sin(a),
+    };
+  });
+
+  const ariaLabel =
+    `MAGI 構成圖：` +
+    nodes.map((n) => `${n.meta.code} ${n.meta.role} ${n.label}`).join("、") +
+    `；中央提訴 ${core.big}`;
+
   return (
-    <svg
-      viewBox="0 0 340 288"
-      className="w-full"
-      role="img"
-      aria-label="MAGI 三賢人結構圖：MELCHIOR、BALTHASAR、CASPER 三角排列"
-    >
-      {/* connecting lines */}
+    <svg viewBox="0 0 360 356" className="w-full" role="img" aria-label={ariaLabel}>
+      {/* concentric rings + tick dial */}
+      <g fill="none">
+        <circle cx={C.x} cy={C.y} r="166" stroke="var(--border)" strokeWidth="1" opacity="0.7" />
+        <circle cx={C.x} cy={C.y} r="132" stroke="var(--dim)" strokeWidth="1" opacity="0.28" />
+        <circle
+          cx={C.x}
+          cy={C.y}
+          r="96"
+          stroke="var(--accent)"
+          strokeWidth="1"
+          strokeDasharray="2 6"
+          opacity="0.18"
+          className="magi-ring-spin-rev"
+        />
+        {ticks.map((t) => (
+          <line
+            key={t.key}
+            x1={t.x1}
+            y1={t.y1}
+            x2={t.x2}
+            y2={t.y2}
+            stroke="var(--dim)"
+            strokeWidth={t.major ? 1.4 : 1}
+            opacity={t.major ? 0.55 : 0.3}
+          />
+        ))}
+        {/* crosshair */}
+        <line x1={C.x} y1="26" x2={C.x} y2="330" stroke="var(--dim)" strokeWidth="1" strokeDasharray="2 6" opacity="0.16" />
+        <line x1="28" y1={C.y} x2="332" y2={C.y} stroke="var(--dim)" strokeWidth="1" strokeDasharray="2 6" opacity="0.16" />
+      </g>
+
+      {/* triangle links between personas */}
       <g
-        stroke={active ? "var(--warn)" : "var(--border)"}
-        strokeWidth="1.4"
-        strokeDasharray={active ? "5 4" : undefined}
-        opacity="0.9"
+        stroke={running ? "var(--warn)" : "var(--dim)"}
+        strokeWidth="1.2"
+        strokeDasharray="2 5"
+        opacity={running ? 0.65 : 0.4}
       >
         <line x1={pos.melchior.x} y1={pos.melchior.y} x2={pos.balthasar.x} y2={pos.balthasar.y} />
         <line x1={pos.melchior.x} y1={pos.melchior.y} x2={pos.casper.x} y2={pos.casper.y} />
         <line x1={pos.balthasar.x} y1={pos.balthasar.y} x2={pos.casper.x} y2={pos.casper.y} />
-        <line x1={170} y1={165} x2={pos.melchior.x} y2={pos.melchior.y} />
-        <line x1={170} y1={165} x2={pos.balthasar.x} y2={pos.balthasar.y} />
-        <line x1={170} y1={165} x2={pos.casper.x} y2={pos.casper.y} />
       </g>
-      {/* core */}
-      <polygon
-        points={hexPoints(170, 165, 30)}
-        fill="var(--surface)"
-        stroke="var(--warn)"
-        strokeWidth="1.4"
-      />
-      <text
-        x="170"
-        y="162"
-        textAnchor="middle"
-        fill="var(--warn)"
-        fontSize="13"
-        fontWeight="bold"
-        fontFamily="var(--mono)"
-        letterSpacing="2"
-      >
-        MAGI
-      </text>
-      <text
-        x="170"
-        y="178"
-        textAnchor="middle"
-        fill="var(--dim)"
-        fontSize="9"
-        fontFamily="var(--serif)"
-      >
-        三賢人
-      </text>
-      {PERSONA_ORDER.map((id) => {
-        const meta = PERSONA_META[id];
-        const { x, y } = pos[id];
-        const result = current?.personas.find((p) => p.persona === id);
-        const lit = active || Boolean(result?.analysis);
+
+      {/* spokes: core to each persona, colored by stance once voted */}
+      {nodes.map((n) => {
+        const spoke = n.voted
+          ? n.stanceColor
+          : running
+            ? "var(--warn)"
+            : "var(--dim)";
         return (
-          <g key={id}>
-            <polygon
-              points={hexPoints(x, y, 56)}
-              fill={lit ? "var(--surface-2)" : "var(--surface)"}
-              stroke={meta.color}
-              strokeWidth={lit ? 2 : 1.2}
-              opacity={lit ? 1 : 0.75}
+          <g key={`spoke-${n.id}`}>
+            <line
+              x1={C.x}
+              y1={C.y}
+              x2={n.x}
+              y2={n.y}
+              stroke={spoke}
+              strokeWidth={n.voted ? 1.8 : 1.4}
+              strokeDasharray={running ? "4 4" : undefined}
+              opacity={n.voted || running ? 0.95 : 0.4}
+              className={running ? "magi-flow" : undefined}
             />
+            <circle
+              cx={(C.x + n.x) / 2}
+              cy={(C.y + n.y) / 2}
+              r="2.5"
+              fill={spoke}
+              opacity={n.voted || running ? 1 : 0.45}
+            />
+          </g>
+        );
+      })}
+
+      {/* rotating ring around the core */}
+      <circle
+        cx={C.x}
+        cy={C.y}
+        r="58"
+        fill="none"
+        stroke={coreFrame}
+        strokeWidth="1.2"
+        strokeDasharray="3 7"
+        opacity={running || tally ? 0.75 : 0.45}
+        className={running ? "magi-ring-spin" : undefined}
+      />
+
+      {/* persona panels */}
+      {nodes.map((n) => {
+        const frame = n.voted ? n.stanceColor : n.meta.color;
+        const lit = n.voted || n.thinking || n.rethinking;
+        return (
+          <g key={n.id}>
             <polygon
-              points={hexPoints(x, y, 49)}
+              points={chamferPoints(n.x, n.y, 66, 46, 15)}
+              fill="var(--surface-2)"
+              stroke={frame}
+              strokeWidth={lit ? 2 : 1.3}
+              opacity={lit ? 1 : 0.85}
+            />
+            {n.voted && (
+              <polygon
+                points={chamferPoints(n.x, n.y, 66, 46, 15)}
+                fill={n.stanceColor}
+                opacity="0.12"
+              />
+            )}
+            {n.thinking && (
+              <polygon
+                points={chamferPoints(n.x, n.y, 66, 46, 15)}
+                fill={n.meta.color}
+                fillOpacity="0.13"
+                className="magi-core-pulse"
+              />
+            )}
+            <polygon
+              points={chamferPoints(n.x, n.y, 61, 41, 12)}
               fill="none"
-              stroke={meta.color}
+              stroke={n.meta.color}
               strokeWidth="0.7"
-              opacity="0.45"
+              opacity="0.35"
             />
             <text
-              x={x}
-              y={y - 16}
+              x={n.x - 54}
+              y={n.y - 30}
+              fill="var(--dim)"
+              fontSize="8"
+              fontFamily="var(--mono)"
+              letterSpacing="1.5"
+            >
+              {n.unit}
+            </text>
+            <circle
+              cx={n.x + 52}
+              cy={n.y - 33}
+              r="3"
+              fill={n.voted ? n.stanceColor : n.thinking ? "var(--warn)" : n.meta.color}
+              opacity={lit ? 1 : 0.55}
+              className={n.thinking || n.rethinking ? "pulse-dot" : undefined}
+            />
+            <text
+              x={n.x}
+              y={n.y - 12}
               textAnchor="middle"
-              fill={meta.color}
-              fontSize="11.5"
+              fill={n.meta.color}
+              fontSize="12.5"
               fontWeight="bold"
               fontFamily="var(--mono)"
               letterSpacing="1"
             >
-              {meta.code}
+              {n.meta.code}
             </text>
             <text
-              x={x}
-              y={y + 6}
+              x={n.x}
+              y={n.y + 13}
               textAnchor="middle"
-              fill="var(--text)"
-              fontSize="17"
+              fill={lit ? "#f2fff5" : "#cfe8d4"}
+              fontSize="22"
               fontWeight="900"
               fontFamily="var(--serif)"
+              letterSpacing="2"
             >
-              {meta.kanji}
+              {n.meta.kanji}
             </text>
-            <text
-              x={x}
-              y={y + 24}
-              textAnchor="middle"
-              fill={lit ? meta.color : "var(--dim)"}
-              fontSize="10.5"
-              fontFamily="var(--mono)"
-            >
-              {nodeStatus(id)}
-            </text>
+            <g key={n.label} className={n.voted ? "magi-vote-in" : undefined}>
+              <polygon
+                points={chamferPoints(n.x, n.y + 28.5, 44, 9.5, 5)}
+                fill={n.voted ? n.stanceColor : "rgba(0,0,0,0.35)"}
+                stroke={n.voted ? n.stanceColor : n.thinking ? "var(--warn)" : "var(--border)"}
+                strokeWidth="1"
+              />
+              <text
+                x={n.x}
+                y={n.y + 32}
+                textAnchor="middle"
+                fill={n.voted ? "#06130a" : n.thinking ? "var(--warn)" : "var(--dim)"}
+                fontSize="10"
+                fontWeight="bold"
+                fontFamily="var(--mono)"
+                letterSpacing="0.5"
+              >
+                {n.label}
+              </text>
+            </g>
           </g>
         );
       })}
+
+      {/* 提訴 core */}
+      <g>
+        <polygon
+          points={chamferPoints(C.x, C.y, 46, 46, 17)}
+          fill="var(--surface)"
+          stroke={coreFrame}
+          strokeWidth="1.8"
+        />
+        <polygon
+          points={chamferPoints(C.x, C.y, 39, 39, 14)}
+          fill="none"
+          stroke={coreFrame}
+          strokeWidth="0.7"
+          opacity="0.4"
+        />
+        <text
+          x={C.x}
+          y={C.y - 22}
+          textAnchor="middle"
+          fill="var(--warn)"
+          fontSize="8"
+          fontFamily="var(--mono)"
+          letterSpacing="1.2"
+        >
+          提訴 PROPOSAL
+        </text>
+        <text
+          x={C.x}
+          y={C.y + 9}
+          textAnchor="middle"
+          fill={core.color}
+          fontSize="25"
+          fontWeight="900"
+          fontFamily="var(--serif)"
+          letterSpacing="3"
+          className={running ? "magi-core-pulse" : undefined}
+          style={
+            core.glow
+              ? { filter: `drop-shadow(0 0 6px ${core.glow})` }
+              : undefined
+          }
+        >
+          {core.big}
+        </text>
+        <text
+          x={C.x}
+          y={C.y + 28}
+          textAnchor="middle"
+          fill={tally ? core.color : "var(--dim)"}
+          fontSize="8.5"
+          fontFamily="var(--mono)"
+          letterSpacing="0.5"
+        >
+          {core.sub}
+        </text>
+      </g>
+
+      {/* HUD micro-labels */}
+      <g fontFamily="var(--mono)" fill="var(--dim)">
+        <text x="10" y="16" fontSize="8.5" letterSpacing="1.5">
+          人格移植OS PERSONA OS
+        </text>
+        <text
+          x="350"
+          y="17"
+          textAnchor="end"
+          fontSize="11"
+          fontWeight="bold"
+          letterSpacing="2"
+          fill="var(--warn)"
+        >
+          CODE:378
+        </text>
+        <text x="10" y="346" fontSize="8.5" letterSpacing="1.5">
+          隔離推理 ISOLATED
+        </text>
+        <text x="350" y="346" textAnchor="end" fontSize="8.5" letterSpacing="1.5">
+          多數決 MAJORITY VOTE
+        </text>
+        <text
+          x="15"
+          y={C.y}
+          textAnchor="middle"
+          fontSize="11"
+          fontFamily="var(--serif)"
+          letterSpacing="4"
+          opacity="0.75"
+          transform={`rotate(-90 15 ${C.y})`}
+        >
+          三賢人
+        </text>
+        <text
+          x="345"
+          y={C.y}
+          textAnchor="middle"
+          fontSize="11"
+          fontFamily="var(--serif)"
+          letterSpacing="4"
+          opacity="0.75"
+          transform={`rotate(90 345 ${C.y})`}
+        >
+          合議制
+        </text>
+      </g>
     </svg>
   );
 }
@@ -738,26 +1021,54 @@ export function App() {
               </div>
             </form>
 
-            {/* MAGI structure panel */}
-            <div className="corners border border-[var(--border)] bg-[var(--surface)]/90 px-4 py-3">
-              <div className="flex items-baseline justify-between">
-                <p className="font-term text-[11px] tracking-[0.3em] text-[var(--dim)]">
-                  MAGI SYSTEM // 構成図
-                </p>
-                <p
-                  className={`font-term text-[11px] tracking-widest ${
-                    running ? "text-[var(--warn)]" : "text-[var(--accent)]"
-                  }`}
-                >
-                  {running ? "● 運算中" : "● 全系統正常"}
-                </p>
+            {/* MAGI structure panel: chamfered HUD frame */}
+            <div
+              className="p-px"
+              style={{
+                clipPath:
+                  "polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px)",
+                background: "var(--border)",
+              }}
+            >
+              <div
+                className="px-4 py-3"
+                style={{
+                  clipPath:
+                    "polygon(15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%, 0 15px)",
+                  background:
+                    "radial-gradient(circle at 50% 44%, rgba(255,106,0,0.08), rgba(61,255,115,0.03) 45%, transparent 68%), var(--surface)",
+                }}
+              >
+                <div className="flex items-baseline justify-between">
+                  <p className="font-term text-[11px] tracking-[0.3em] text-[var(--dim)]">
+                    MAGI SYSTEM // 構成図
+                  </p>
+                  <p
+                    className={`font-term text-[11px] tracking-widest ${
+                      running ? "text-[var(--warn)]" : "text-[var(--accent)]"
+                    }`}
+                  >
+                    {running ? "● 運算中" : "● 全系統正常"}
+                  </p>
+                </div>
+                <MagiDiagram current={current} phase={phase} />
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[var(--border)] pt-2.5">
+                  <p className="font-term flex items-center gap-3 text-[10px] tracking-wider text-[var(--dim)]">
+                    <span>
+                      <span className="text-[var(--accent)]">●</span> 贊成
+                    </span>
+                    <span>
+                      <span className="text-[var(--warn)]">●</span> 附條件
+                    </span>
+                    <span>
+                      <span className="text-[var(--alert)]">●</span> 反對
+                    </span>
+                  </p>
+                  <p className="font-term text-[10px] tracking-wider text-[var(--dim)]">
+                    三系統合議・多數決裁定
+                  </p>
+                </div>
               </div>
-              <MagiDiagram current={current} phase={phase} />
-              <p className="border-t border-[var(--border)] pt-2 text-center font-term text-[10px] leading-relaxed tracking-wider text-[var(--dim)]">
-                人格移植OS — 科学者・母・女
-                <br />
-                三系統合議，多數決裁定
-              </p>
             </div>
           </div>
 
