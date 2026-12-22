@@ -891,27 +891,27 @@ export function App() {
 
       {/* ── NERV header ─────────────────────────────────── */}
       <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/95 pt-safe backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2">
-          <NervLogo compact className="h-12 w-auto shrink-0" />
-          <div className="flex items-center gap-3 sm:gap-5">
-            <div className="hidden text-right leading-tight md:block">
-              <p className="font-term text-[9px] tracking-[0.25em] text-[var(--dim)]">
-                内部電源 INTERNAL
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2 sm:gap-3">
+          <NervLogo compact className="h-10 w-auto shrink-0 sm:h-12" />
+          <div className="flex items-center gap-2.5 sm:gap-5">
+            <div className="shrink-0 text-right leading-tight">
+              <p className="font-term text-[9px] tracking-[0.25em] whitespace-nowrap text-[var(--dim)]">
+                内部電源<span className="hidden md:inline"> INTERNAL</span>
               </p>
-              <div className="mt-1 flex items-center gap-2">
-                <div className="relative h-2.5 w-24 border border-[var(--border)]">
+              <div className="mt-1 flex items-center gap-1.5 sm:gap-2">
+                <div className="relative h-2.5 w-14 border border-[var(--border)] sm:w-24">
                   <div
                     className={`seg-bar h-full ${running ? "bg-[var(--warn)]" : "bg-[var(--accent)]"}`}
                     style={{ width: running ? "72%" : "100%" }}
                   />
                 </div>
-                <span className="font-term text-[11px] text-[var(--dim)]">
+                <span className="font-term text-[10px] whitespace-nowrap text-[var(--dim)] sm:text-[11px]">
                   {running ? "作戰中" : "外部電源"}
                 </span>
               </div>
             </div>
-            <div className="text-right leading-tight">
-              <p className="font-term text-[9px] tracking-[0.25em] text-[var(--dim)]">
+            <div className="shrink-0 text-right leading-tight">
+              <p className="font-term hidden text-[9px] tracking-[0.25em] whitespace-nowrap text-[var(--dim)] min-[340px]:block">
                 中央作戰司令室
               </p>
               <p className="text-sm text-[var(--accent)] glow-green">
@@ -919,7 +919,7 @@ export function App() {
               </p>
             </div>
             <div
-              className={`font-eva border px-2.5 py-1 text-sm ${
+              className={`font-eva shrink-0 border px-2.5 py-1 text-sm whitespace-nowrap ${
                 running
                   ? "border-[var(--nerv)] text-[var(--alert)] glow-alert"
                   : "border-[var(--border)] text-[var(--dim)]"
