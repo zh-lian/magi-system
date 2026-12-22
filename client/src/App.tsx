@@ -1,14 +1,10 @@
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { actionFields } from "@hatch/space-sdk/fields" with { type: "macro" };
 import type { Actions } from "../../server/src/actions";
 import { api, type ApiResponse } from "./api";
+import nervLogoFull from "./assets/nerv-logo.svg";
+import nervLogoCompact from "./assets/nerv-logo-compact.svg";
 
 const FIELDS = actionFields<typeof Actions>();
 
@@ -91,12 +87,12 @@ function pad(n: number): string {
   return String(n).padStart(2, "0");
 }
 
-/* ── NERV logo, redrawn after the original emblem (user reference):
-   all-red serif "NE / RV" in two offset rows, a red half fig leaf
-   silhouette diagonally covering the right side (stem upper-left,
-   clean straight diagonal cut to the lower-right tip), and the motto
-   in small red serif along an upward-opening arc underneath.
-   `compact` omits the motto for small sizes, keeping leaf + NE/RV. ── */
+/* ── NERV logo: original emblem from the user-supplied vector file
+   (assets/nerv-logo.svg — NE/RV offset rows, half fig leaf diagonal
+   cut, motto on an arc). Fill recolored from the file's wine red to
+   the interface red (--nerv) for contrast on the dark terminal;
+   shape untouched. `compact` uses the same paths minus the motto
+   subpaths, cropped tight, for header/footer/modal sizes. ── */
 function NervLogo({
   className,
   compact = false,
@@ -104,59 +100,13 @@ function NervLogo({
   className?: string;
   compact?: boolean;
 }) {
-  const arcId = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const serif = "Georgia, 'Times New Roman', Times, serif";
   return (
-    <svg
-      viewBox={compact ? "0 8 260 218" : "0 8 260 252"}
+    <img
+      src={compact ? nervLogoCompact : nervLogoFull}
+      alt="NERV 標誌：半片無花果葉斜切 NE、RV，God's in his heaven. All's right with the world."
       className={className}
-      role="img"
-      aria-label="NERV 標誌：半片無花果葉斜切 NE、RV，God's in his heaven. All's right with the world."
-    >
-      {/* NE / RV, two offset serif rows */}
-      <g fill="var(--nerv)" fontFamily={serif} fontWeight="600">
-        <text x="20" y="138" fontSize="78">
-          NE
-        </text>
-        <text x="58" y="198" fontSize="78">
-          RV
-        </text>
-      </g>
-      {/* Half fig leaf: stem to the upper-left, lobed outer edge on the
-          right, straight diagonal cut back from the lower-right tip.
-          Same red as the letters, so it swallows the right of E and V. */}
-      <path
-        d="M44 54 L56 38 C72 50 88 59 102 64 C106 42 124 25 150 20 C168 16 182 24 196 29 C210 32 224 38 234 48 L227 57 C240 61 248 71 246 83 C244 93 236 97 230 101 C242 107 250 117 244 127 C238 135 230 135 228 143 C236 153 238 165 233 177 C229 191 228 203 222 216 L76 70 C64 63 53 58 44 54 Z"
-        fill="var(--nerv)"
-      />
-      {!compact && (
-        <>
-          <defs>
-            <path
-              id={arcId}
-              d="M18 200 A147 147 0 0 0 242 200"
-              fill="none"
-            />
-          </defs>
-          <text
-            fill="var(--nerv)"
-            fontFamily={serif}
-            fontSize="11"
-            letterSpacing="0.2"
-          >
-            <textPath
-              href={`#${arcId}`}
-              startOffset="50%"
-              textAnchor="middle"
-              textLength="238"
-              lengthAdjust="spacingAndGlyphs"
-            >
-              GOD'S IN HIS HEAVEN. ALL'S RIGHT WITH THE WORLD.
-            </textPath>
-          </text>
-        </>
-      )}
-    </svg>
+      draggable={false}
+    />
   );
 }
 
