@@ -1,0 +1,306 @@
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 36px;
+  --text-4xl--line-height: 40px;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 52px;
+}
+
+/* MAGI terminal: always dark, phosphor on near-black, NERV orange-red. */
+:root {
+  color-scheme: dark;
+  --bg: #050807;
+  --surface: #0a100c;
+  --surface-2: #0e1710;
+  --text: #d7f5dd;
+  --dim: #7fae8c;
+  --border: #1e3a26;
+  --accent: #3dff73;
+  --on-accent: #04140a;
+  --warn: #ff6a00;
+  --alert: #ff3b1f;
+  --nerv: #e60012;
+  --amber: #ffb000;
+  --rose: #ff4d6d;
+  --radius: 2px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface-2);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas,
+    "Liberation Mono", monospace;
+  --sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui,
+    sans-serif;
+  /* EVA title typography: heavy Mincho/Songti serif. */
+  --serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif TC",
+    "Songti TC", "PMingLiU", "SimSun", serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+}
+
+.font-term {
+  font-family: var(--mono);
+}
+
+.font-eva {
+  font-family: var(--serif);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.vertical-rl {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+}
+
+.glow-green {
+  text-shadow: 0 0 6px rgba(61, 255, 115, 0.55), 0 0 22px rgba(61, 255, 115, 0.25);
+}
+.glow-warn {
+  text-shadow: 0 0 6px rgba(255, 106, 0, 0.6), 0 0 22px rgba(255, 106, 0, 0.3);
+}
+.glow-alert {
+  text-shadow: 0 0 6px rgba(255, 59, 31, 0.65), 0 0 24px rgba(255, 59, 31, 0.35);
+}
+.glow-red {
+  text-shadow: 0 0 8px rgba(230, 0, 18, 0.7), 0 0 26px rgba(230, 0, 18, 0.35);
+}
+
+/* CRT scanline overlay, kept very subtle. */
+.scanlines::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.022) 0px,
+    rgba(255, 255, 255, 0.022) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Hexagonal honeycomb texture (AT-field / LCL tank walls). */
+.hex-bg {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cg fill='none' stroke='%233dff73' stroke-opacity='0.07'%3E%3Cpath d='M28 2 54 17v30L28 62 2 47V17Z'/%3E%3Cpath d='M28 62 54 77v30L28 122 2 107V77Z' transform='translate(0 -14)'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 56px 100px;
+}
+
+/* Warning hazard stripes. */
+.hazard {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--warn) 0 14px,
+    #0a0a0a 14px 28px
+  );
+}
+.hazard-red {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--nerv) 0 14px,
+    #0a0a0a 14px 28px
+  );
+}
+.hazard-thin {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 176, 0, 0.85) 0 8px,
+    #0a0a0a 8px 16px
+  );
+}
+
+/* Corner brackets for console panels. */
+.corners {
+  position: relative;
+}
+.corners::before,
+.corners::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  z-index: 1;
+}
+.corners::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid var(--accent);
+  border-left: 2px solid var(--accent);
+}
+.corners::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid var(--accent);
+  border-right: 2px solid var(--accent);
+}
+
+@keyframes magi-blink {
+  0%, 55% { opacity: 1; }
+  56%, 100% { opacity: 0.15; }
+}
+.blink {
+  animation: magi-blink 1.1s steps(1) infinite;
+}
+
+@keyframes magi-scan {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(400%); }
+}
+.scan-bar {
+  animation: magi-scan 1.6s linear infinite;
+}
+
+@keyframes magi-pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.pulse-dot {
+  animation: magi-pulse-dot 1.2s ease-in-out infinite;
+}
+
+/* AT FIELD octagons: slow counter-rotation + breathing glow. */
+@keyframes at-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes at-spin-rev {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+.at-spin {
+  animation: at-spin 60s linear infinite;
+  transform-origin: center;
+}
+.at-spin-rev {
+  animation: at-spin-rev 45s linear infinite;
+  transform-origin: center;
+}
+@keyframes at-breathe {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+.at-breathe {
+  animation: at-breathe 3.2s ease-in-out infinite;
+}
+
+/* Boot self-check lines reveal. */
+@keyframes boot-line {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.boot-line {
+  opacity: 0;
+  animation: boot-line 0.18s steps(2) forwards;
+}
+@keyframes boot-out {
+  to { opacity: 0; visibility: hidden; }
+}
+.boot-out {
+  animation: boot-out 0.45s ease-in forwards;
+}
+
+/* Modal entrance: console window snap-in. */
+@keyframes modal-in {
+  0% { opacity: 0; transform: translateY(14px) scale(0.99); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.modal-in {
+  animation: modal-in 0.28s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+@keyframes backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.backdrop-in {
+  animation: backdrop-in 0.2s ease-out both;
+}
+
+/* Deliberation pages flip like operation-record sheets. */
+@keyframes page-in-right {
+  from { opacity: 0; transform: translateX(26px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes page-in-left {
+  from { opacity: 0; transform: translateX(-26px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.page-in-right {
+  animation: page-in-right 0.32s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.page-in-left {
+  animation: page-in-left 0.32s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+/* New record lines in the modal pop in like a combat log. */
+@keyframes log-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.log-in {
+  animation: log-in 0.4s ease-out both;
+}
+
+/* Occasional terminal flicker on the big title. */
+@keyframes eva-flicker {
+  0%, 100% { opacity: 1; }
+  92% { opacity: 1; }
+  93% { opacity: 0.55; }
+  94% { opacity: 1; }
+  96% { opacity: 0.75; }
+  97% { opacity: 1; }
+}
+.eva-flicker {
+  animation: eva-flicker 7s linear infinite;
+}
+
+/* Segmented confidence / power bars. */
+.seg-bar {
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0 7px,
+    rgba(0, 0, 0, 0.85) 7px 9px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blink, .scan-bar, .pulse-dot, .at-spin, .at-spin-rev, .at-breathe,
+  .eva-flicker, .modal-in, .backdrop-in, .log-in,
+  .page-in-right, .page-in-left {
+    animation: none;
+  }
+  .boot-line {
+    opacity: 1;
+    animation: none;
+  }
+}
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2rem;
+  }
+}

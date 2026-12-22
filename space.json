@@ -1,0 +1,8 @@
+{
+  "description": "A MAGI System decision space inspired by Neon Genesis Evangelion, where three personas (scientist, mother, woman) independently analyze a question, debate each other, and vote on a verdict.",
+  "entry": "client/dist/index.html",
+  "name": "MAGI 三賢人系統",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "magi-san-xian-ren-xi-tong"
+}
